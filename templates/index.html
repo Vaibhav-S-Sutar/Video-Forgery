@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Video Tampering Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <h1>Upload Video for Tampering Detection</h1>
+  <form method="post" enctype="multipart/form-data">
+    <input type="file" name="video"  !important required>
+    <button type="submit">Upload</button>
+  </form>
+  <p id="status"></p>
+
+  <script>
+    const form = document.querySelector('form');
+    form.addEventListener('submit', () => {
+        document.getElementById('status').innerText = 'Processing video, please wait...';
+    });
+  </script>
+</body>
+</html>
