@@ -35,79 +35,343 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Detection Results</title>
+  <title>Video Analysis Results</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     #overlay {
       position: absolute;
-      top: 10px;
-      left: 10px;
-      background: rgba(255,0,0,0.7);
+      top: 20px;
+      left: 20px;
+      background: rgba(220, 38, 38, 0.95);
       color: white;
-      padding: 5px 10px;
-      border-radius: 5px;
+      padding: 12px 24px;
+      border-radius: 12px;
       display: none;
-      font-weight: bold;
+      font-weight: 600;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+      z-index: 100;
+      animation: fadeIn 0.3s ease;
     }
-    .video-container {
-      position: relative;
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .loading-animation {
       display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid #e2e8f0;
+      border-radius: 50%;
+      border-top-color: var(--primary-color);
+      animation: spin 1s linear infinite;
+      margin-right: 10px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
     }
   </style>
 </head>
 <body>
-  <h1>Detection Results</h1>
+  <div class="container">
+    <h1>Video Analysis Results</h1>
 
-  {% if forged %}
-    <p style="color:red;"><strong>⚠ Tampering Detected!</strong></p>
-  {% else %}
-    <p style="color:green;"><strong>No Tampering Detected ✅</strong></p>
-  {% endif %}
+    <!-- Processing Status Section -->
+    <div id="processing-status" class="processing-status">
+      <div class="loading-animation"></div>
+      <h3 id="status-message">Processing your video...</h3>
+      <div class="progress-bar">
+        <div class="progress-bar-fill" style="width: 0%"></div>
+      </div>
+      <p id="status-details" class="text-center">Initializing video analysis...</p>
+    </div>
 
-  <div class="video-container">
-    <video id="videoPlayer" width="640" height="480" controls>
-      <source src="{{ url_for('outputs', filename=video_file) }}" type="video/mp4">
-      Your browser does not support the video tag.
-    </video>
-    <div id="overlay">⚠ Tampering!</div>
+    <!-- Results Section -->
+    <div id="results-container" class="hidden">
+      <div id="result-message"></div>
+
+      <div class="video-container">
+        <video id="videoPlayer" controls playsinline>
+          <source src="" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+        <div id="overlay">
+          <svg width="20" height="20" style="display: inline-block; margin-right: 8px; vertical-align: -4px;">
+            <path fill="currentColor" d="M10 0C4.477 0 0 4.477 0 10C0 15.523 4.477 20 10 20C15.523 20 20 15.523 20 10C20 4.477 15.523 0 10 0ZM11 15H9V13H11V15ZM11 11H9V5H11V11Z"/>
+          </svg>
+          Tampering Detected
+        </div>
+      </div>
+
+      <div id="timestamps-container" class="timestamps-container hidden">
+        <h3>Detected Tampering Points</h3>
+        <p class="text-center" style="color: #64748b;">Click on a timestamp to jump to that point in the video</p>
+        <div id="timestamps" class="timestamps-grid"></div>
+      </div>
+
+      <div id="no-tampering-message" class="hidden result-message success">
+        <svg width="24" height="24" style="display: inline-block; margin-right: 8px; vertical-align: -6px;">
+          <path fill="currentColor" d="M20.285 2l-11.285 11.567-5.286-5.011-3.714 3.716 9 8.728 15-15.285z"/>
+        </svg>
+        <p style="display: inline-block;">This video appears to be authentic with no signs of manipulation.</p>
+      </div>
+
+      <div class="text-center mt-4">
+        <a href="{{ url_for('index') }}" class="action-button hidden" id="analyze-another">
+          Analyze Another Video
+        </a>
+      </div>
+    </div>
   </div>
 
-  <h3>Tampering Timestamps</h3>
-  <div id="timestamps"></div>
+  <script>
+    const sessionId = "{{ session_id }}";
+    const videoFile = "{{ video_file }}";
+    let processingComplete = false;
+    
+    function updateProgress(status) {
+      const statusDiv = document.getElementById('processing-status');
+      const statusMessage = document.getElementById('status-message');
+      const statusDetails = document.getElementById('status-details');
+      const progressBar = document.querySelector('.progress-bar-fill');
+      
+      if (status.progress !== undefined) {
+        progressBar.style.width = `${status.progress}%`;
+      }
+      
+      if (status.message) {
+        statusDetails.textContent = status.message;
+      }
 
-  <br><br>
-  <a href="{{ url_for('index') }}">Upload another video</a>
+      if (status.status === 'completed' && !processingComplete) {
+        processingComplete = true;
+        showResults(status.result);
+      } else if (status.status === 'error') {
+        statusMessage.textContent = 'Error Processing Video';
+        statusMessage.style.color = 'var(--error-color)';
+        statusDetails.textContent = status.message;
+        document.getElementById('analyze-another').classList.remove('hidden');
+      }
+    }
+
+    function showResults(result) {
+      if (!result || !result.output_file) {
+        console.error('Invalid result data');
+        return;
+      }
+
+      document.getElementById('processing-status').classList.add('hidden');
+      const resultsContainer = document.getElementById('results-container');
+      resultsContainer.classList.remove('hidden');
+      
+      const resultMessage = document.getElementById('result-message');
+      const timestampsContainer = document.getElementById('timestamps-container');
+      const noTamperingMessage = document.getElementById('no-tampering-message');
+      const timestampsDiv = document.getElementById('timestamps');
+      timestampsDiv.innerHTML = '';
+
+      if (result.forged && result.tampering_times && result.tampering_times.length > 0) {
+        resultMessage.innerHTML = `
+          <div class="result-message error">
+            <svg width="24" height="24" style="display: inline-block; margin-right: 8px; vertical-align: -6px;">
+              <path fill="currentColor" d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm1 17h-2v-2h2v2zm0-4h-2V5h2v8z"/>
+            </svg>
+            <strong>Tampering Detected!</strong>
+            <p>The video shows signs of manipulation at the timestamps below.</p>
+          </div>`;
+        
+        timestampsContainer.classList.remove('hidden');
+        noTamperingMessage.classList.add('hidden');
+
+        result.tampering_times.forEach(t => {
+          const span = document.createElement("span");
+          span.className = "badge";
+          span.innerText = t;
+          span.onclick = () => {
+            const [min, sec] = t.split(':');
+            const [seconds, ms] = sec.split('.');
+            const timeInSeconds = parseInt(min) * 60 + parseInt(seconds) + parseInt(ms) / 1000;
+            document.getElementById('videoPlayer').currentTime = timeInSeconds;
+          };
+          timestampsDiv.appendChild(span);
+        });
+      } else {
+        timestampsContainer.classList.add('hidden');
+        noTamperingMessage.classList.remove('hidden');
+      }
+
+      const video = document.getElementById('videoPlayer');
+      video.src = "{{ url_for('outputs', filename='') }}" + result.output_file;
+
+      if (result.forged && result.tampering_times && result.tampering_times.length > 0) {
+        video.addEventListener("timeupdate", () => {
+          let currentTime = video.currentTime;
+          let minutes = Math.floor(currentTime / 60);
+          let seconds = Math.floor(currentTime % 60);
+          let milliseconds = Math.floor((currentTime - Math.floor(currentTime)) * 1000);
+          let currentStr = `${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}.${String(milliseconds).padStart(3,'0')}`;
+
+          if (result.tampering_times.includes(currentStr)) {
+            document.getElementById('overlay').style.display = "block";
+          } else {
+            document.getElementById('overlay').style.display = "none";
+          }
+        });
+      }
+
+      document.getElementById('analyze-another').classList.remove('hidden');
+    }
+
+    // Poll for status updates
+    function pollStatus() {
+      fetch(`/status/${sessionId}`)
+        .then(response => response.json())
+        .then(status => {
+          updateProgress(status);
+          if (status.status !== 'completed' && status.status !== 'error') {
+            setTimeout(pollStatus, 1000);
+          }
+        })
+        .catch(error => {
+          console.error('Error polling status:', error);
+          setTimeout(pollStatus, 1000);
+        });
+    }
+
+    // Start polling when page loads
+    pollStatus();
+  </script>
+</body>
+</html>
 
   <script>
-    const tamperingTimes = {{ tampering_times|tojson|safe }};
-    console.log(tamperingTimes);
-    const video = document.getElementById("videoPlayer");
-    const overlay = document.getElementById("overlay");
-    const timestampsDiv = document.getElementById("timestamps");
-
-    // Display list of timestamps
-    tamperingTimes.forEach(t => {
-      const span = document.createElement("span");
-      span.className = "badge";
-      span.innerText = t;
-      timestampsDiv.appendChild(span);
-    });
-
-    // Show overlay during tampered seconds
-    video.addEventListener("timeupdate", () => {
-      let currentTime = video.currentTime;
-      // Convert seconds into mm:ss.mmm format
-      let minutes = Math.floor(currentTime / 60);
-      let seconds = Math.floor(currentTime % 60);
-      let milliseconds = Math.floor((currentTime - Math.floor(currentTime)) * 1000);
-      let currentStr = `${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}.${String(milliseconds).padStart(3,'0')}`;
-
-      if (tamperingTimes.includes(currentStr)) {
-        overlay.style.display = "block";
-      } else {
-        overlay.style.display = "none";
+    const sessionId = "{{ session_id }}";
+    const videoFile = "{{ video_file }}";
+    let processingComplete = false;
+    
+    function updateProgress(status) {
+      const statusDiv = document.getElementById('processing-status');
+      const statusMessage = document.getElementById('status-message');
+      const statusDetails = document.getElementById('status-details');
+      const progressBar = document.querySelector('.progress-bar-fill');
+      
+      if (status.progress !== undefined) {
+        progressBar.style.width = `${status.progress}%`;
       }
-    });
+      
+      if (status.message) {
+        statusDetails.textContent = status.message;
+      }
+
+      if (status.status === 'completed' && !processingComplete) {
+        processingComplete = true;
+        showResults(status.result);
+      } else if (status.status === 'error') {
+        statusMessage.textContent = 'Error Processing Video';
+        statusMessage.style.color = '#dc2626';
+        statusDetails.textContent = status.message;
+        document.getElementById('analyze-another').classList.remove('hidden');
+      }
+    }
+
+    function showResults(result) {
+      if (!result || !result.output_file) {
+        console.error('Invalid result data');
+        return;
+      }
+
+      // Hide processing status and show results
+      document.getElementById('processing-status').classList.add('hidden');
+      const resultsContainer = document.getElementById('results-container');
+      resultsContainer.classList.remove('hidden');
+      
+      // Update result message
+      const resultMessage = document.getElementById('result-message');
+      const timestampsContainer = document.getElementById('timestamps-container');
+      const noTamperingMessage = document.getElementById('no-tampering-message');
+      
+      // Clear previous timestamps
+      const timestampsDiv = document.getElementById('timestamps');
+      timestampsDiv.innerHTML = '';
+
+      if (result.forged && result.tampering_times && result.tampering_times.length > 0) {
+        resultMessage.innerHTML = `
+          <div class="result-message error">
+            <strong>⚠️ Tampering Detected!</strong>
+            <p>The video shows signs of manipulation at the timestamps below.</p>
+          </div>`;
+        
+        // Show timestamps container and hide no tampering message
+        timestampsContainer.classList.remove('hidden');
+        noTamperingMessage.classList.add('hidden');
+
+        // Update timestamps
+        result.tampering_times.forEach(t => {
+          const span = document.createElement("span");
+          span.className = "badge";
+          span.innerText = t;
+          timestampsDiv.appendChild(span);
+        });
+      } else {
+        resultMessage.innerHTML = `
+          <div class="result-message success">
+            <strong>✅ No Tampering Detected</strong>
+            <p>The video appears to be authentic with no signs of manipulation.</p>
+          </div>`;
+        
+        // Hide timestamps container and show no tampering message
+        timestampsContainer.classList.add('hidden');
+        noTamperingMessage.classList.remove('hidden');
+      }
+
+      // Update video source
+      const video = document.getElementById('videoPlayer');
+      video.src = "{{ url_for('outputs', filename='') }}" + result.output_file;
+
+      // Show overlay during tampered seconds only if tampering was detected
+      if (result.forged && result.tampering_times && result.tampering_times.length > 0) {
+        video.addEventListener("timeupdate", () => {
+          let currentTime = video.currentTime;
+          let minutes = Math.floor(currentTime / 60);
+          let seconds = Math.floor(currentTime % 60);
+          let milliseconds = Math.floor((currentTime - Math.floor(currentTime)) * 1000);
+          let currentStr = `${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}.${String(milliseconds).padStart(3,'0')}`;
+
+          if (result.tampering_times.includes(currentStr)) {
+            document.getElementById('overlay').style.display = "block";
+          } else {
+            document.getElementById('overlay').style.display = "none";
+          }
+        });
+      }
+
+      // Show the analyze another button
+      document.getElementById('analyze-another').classList.remove('hidden');
+    }
+
+    // Poll for status updates
+    function pollStatus() {
+      fetch(`/status/${sessionId}`)
+        .then(response => response.json())
+        .then(status => {
+          updateProgress(status);
+          if (status.status !== 'completed' && status.status !== 'error') {
+            setTimeout(pollStatus, 1000);
+          }
+        })
+        .catch(error => {
+          console.error('Error polling status:', error);
+          setTimeout(pollStatus, 1000);
+        });
+    }
+
+    // Start polling when page loads
+    pollStatus();
   </script>
 </body>
 </html>

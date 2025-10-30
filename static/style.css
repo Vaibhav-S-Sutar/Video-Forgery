@@ -1,52 +1,371 @@
+:root {
+    --primary-color: #2563eb;
+    --error-color: #dc2626;
+    --success-color: #059669;
+    --bg-color: #f8fafc;
+    --text-color: #1e293b;
+    --border-radius: 12px;
+}
+
 body {
-    font-family: Arial, sans-serif;
-    background-color: #f2f2f2;
-    text-align: center;
-    padding: 30px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    line-height: 1.6;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+    background: white;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    margin-top: 6vw;
+    background: rgba(129, 127, 127, 0.412);
+    border-radius: var(--border-radius);
 }
 
 h1 {
-    color: #333;
+    font-size: 2.5em;
+    font-weight: 700;
+    margin-bottom: 2rem;
+    color: var(--text-color);
+    text-align: center;
+    letter-spacing: -0.5px;
 }
 
+/* Modern Form Styling */
 form {
-    margin: 20px 0;
+    max-width: 600px;
+    margin: 2em auto;
+    padding: 2em;
+    background: white;
+    border-radius: var(--border-radius);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column; 
+}
+
+.file-input-container {
+    width: 80%;
+    margin-bottom: 2em;
+
 }
 
 input[type="file"] {
-    padding: 10px;
+    width: 85%;
+    padding: 2em;
+    border: 2px dashed #e2e8f0;
+    border-radius: var(--border-radius);
+    background-color: #f8fafc;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    /* text-align: center; */
+    /* background: #000; */
+}
+
+input[type="file"]:hover {
+    border-color: var(--primary-color);
+    background-color: #f1f5f9;
 }
 
 button {
-    padding: 10px 20px;
-    font-size: 16px;
-    background-color: #007bff;
+    background-color: var(--primary-color);
     color: white;
+    padding: 0.75em 2em;
     border: none;
-    border-radius: 5px;
+    border-radius: var(--border-radius);
+    font-weight: 600;
+    font-size: 1rem;
     cursor: pointer;
+    transition: all 0.3s ease;
+    width: 100%;
+    max-width: 300px;
 }
 
 button:hover {
-    background-color: #0056b3;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+}
+
+/* Video Container Styling */
+.video-container {
+    position: relative;
+    width: 100%;
+    max-width: 960px;
+    margin: 2em auto;
+    background: black;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
 }
 
 video {
-    margin-top: 20px;
-    border: 2px solid #333;
-    border-radius: 8px;
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: var(--border-radius);
+}
+
+/* Timestamps Styling */
+.timestamps-container {
+    max-width: 960px;
+    margin: 2em auto;
+    padding: 1.5em;
+    background: white;
+    border-radius: var(--border-radius);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.timestamps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 0.75rem;
+    margin-top: 1rem;
 }
 
 span.badge {
-    display: inline-block;
-    background-color: red;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--error-color);
     color: white;
-    padding: 5px 10px;
-    margin: 2px;
-    border-radius: 5px;
-    font-weight: bold;
+    padding: 0.5em 1em;
+    border-radius: var(--border-radius);
+    font-weight: 500;
+    font-size: 0.9em;
+    transition: all 0.3s ease;
 }
 
-p {
-    font-size: 18px;
+span.badge:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.2);
+}
+
+/* Result Message Styling */
+.result-message {
+    max-width: 960px;
+    margin: 1.5em auto;
+    padding: 1.5em;
+    border-radius: var(--border-radius);
+    font-weight: 500;
+    text-align: center;
+}
+
+.result-message.success {
+    background-color: #ecfdf5;
+    color: var(--success-color);
+    border: 1px solid #a7f3d0;
+}
+
+.result-message.error {
+    background-color: #fef2f2;
+    color: var(--error-color);
+    border: 1px solid #fecaca;
+}
+
+/* Processing Status Styling */
+#processing-status {
+    max-width: 960px;
+    margin: 2em auto;
+    padding: 2em;
+    background: white;
+    border-radius: var(--border-radius);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.progress-bar {
+    height: 8px;
+    background-color: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 1em 0;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background-color: var(--primary-color);
+    transition: width 0.5s ease;
+}
+
+/* Action Button Styling */
+a.action-button {
+    display: inline-block;
+    background-color: white;
+    color: var(--primary-color);
+    padding: 0.75em 2em;
+    border: 2px solid var(--primary-color);
+    border-radius: var(--border-radius);
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    margin: 1em 0;
+}
+
+a.action-button:hover {
+    background-color: var(--primary-color);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+}
+
+/* Utility Classes */
+.text-center {
+    text-align: center;
+}
+
+.mt-4 {
+    margin-top: 2rem;
+}
+
+.upload-section {
+    max-width: 800px;
+    margin: 0 auto;
+    position: relative;
+
+}
+
+.upload-icon {
+    text-align: center;
+    color: #64748b;
+    margin: 15px 0;
+}
+
+.upload-icon svg {
+    margin-bottom: 20px;
+    color: var(--primary-color);
+}
+
+.selected-file {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    background: #f8fafc;
+    border-radius: var(--border-radius);
+    margin: 12px 0;
+}
+
+.selected-file svg {
+    color: var(--primary-color);
+}
+
+.features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 2rem;
+    margin-top: 3rem;
+    padding: 2rem;
+    background: #f8fafc;
+    border-radius: var(--border-radius);
+}
+
+.feature-item {
+    text-align: center;
+    padding: 1.5rem;
+    background: white;
+    border-radius: var(--border-radius);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    transition: transform 0.3s ease;
+}
+
+.feature-item:hover {
+    transform: translateY(-5px);
+}
+
+.feature-item svg {
+    color: var(--primary-color);
+    margin-bottom: 1rem;
+}
+
+.feature-item h3 {
+    color: var(--text-color);
+    margin-bottom: 0.5rem;
+}
+
+.feature-item p {
+    color: #64748b;
+    font-size: 0.9rem;
+    margin: 0;
+}
+
+.highlight {
+    border-color: var(--primary-color) !important;
+    background-color: #eff6ff !important;
+}
+
+.status-message {
+    text-align: center;
+    padding: 1rem;
+    margin-top: 1rem;
+    border-radius: var(--border-radius);
+    background: #f8fafc;
+    color: var(--text-color);
+}
+
+.button-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+/* Responsive Video Container */
+.video-container {
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    max-width: 960px;
+    margin: 2em auto;
+    background: black;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+}
+
+.video-container video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* Timestamps Grid Layout */
+.timestamps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+/* Interactive Timestamp Badges */
+span.badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--error-color);
+    color: white;
+    padding: 0.5em 1em;
+    border-radius: var(--border-radius);
+    font-weight: 500;
+    font-size: 0.9em;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+span.badge:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.2);
+    background-color: #b91c1c;
+}
+
+.hidden {
+    display: none !important;
 }
